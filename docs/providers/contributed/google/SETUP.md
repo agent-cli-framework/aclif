@@ -26,12 +26,12 @@ https://www.googleapis.com/auth/calendar.events
 https://www.googleapis.com/auth/drive.readonly
 ```
 
-`drive list` and `drive get` need `drive.readonly`. `gmail draft` needs `gmail.modify` (or `gmail.compose`); `gmail.send` alone does not allow saving drafts. Do not add `gmail.metadata`: Google enforces the more restrictive scope and it blocks `q=` searches even when `gmail.readonly` is granted. `mail.google.com/` is a restricted scope that requires app verification and is not needed. Changing the scope list invalidates existing tokens.
+`drive list` and `drive get` need `drive.readonly`. `drive upload` needs `https://www.googleapis.com/auth/drive.file` as well (or `drive`); add it to the list only when you use the command. With `drive.file` alone, the folder must be one these credentials may add files to, such as a folder the same client created. `gmail draft` needs `gmail.modify` (or `gmail.compose`); `gmail.send` alone does not allow saving drafts. Do not add `gmail.metadata`: Google enforces the more restrictive scope and it blocks `q=` searches even when `gmail.readonly` is granted. `mail.google.com/` is a restricted scope that requires app verification and is not needed. Changing the scope list invalidates existing tokens.
 
 ## Service account
 
 1. Create a service account in the Cloud project and download its JSON key. `GW_SERVICE_ACCOUNT_KEY` holds the JSON content of the key itself; a file path is not accepted.
-2. In the Google Admin console, Security, API controls, Domain-wide delegation: add the service account's client id with the six scopes above.
+2. In the Google Admin console, Security, API controls, Domain-wide delegation: add the service account's client id with the six scopes above. For `drive upload`, add `https://www.googleapis.com/auth/drive.file` too. The command asks for that scope in a token of its own, so a delegation without it still serves every other command.
 3. `GW_DELEGATED_USER` is the email of the user to act as.
 
 ## Verify

@@ -17,6 +17,7 @@ import GoogleCalendarUpdate from './commands/calendar/update.js'
 import GoogleDiscover from './commands/discover.js'
 import GoogleDriveGet from './commands/drive/get.js'
 import GoogleDriveList from './commands/drive/list.js'
+import GoogleDriveUpload from './commands/drive/upload.js'
 import GoogleDriveViewUrl from './commands/drive/view-url.js'
 import GoogleGmailDraft from './commands/gmail/draft.js'
 import GoogleGmailGet from './commands/gmail/get.js'
@@ -48,6 +49,7 @@ export const googlePlugin = defineProvider({
     'google:discover': GoogleDiscover,
     'google:drive:get': GoogleDriveGet,
     'google:drive:list': GoogleDriveList,
+    'google:drive:upload': GoogleDriveUpload,
     'google:drive:view-url': GoogleDriveViewUrl,
     'google:gmail:draft': GoogleGmailDraft,
     'google:gmail:get': GoogleGmailGet,

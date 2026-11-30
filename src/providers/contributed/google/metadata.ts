@@ -14,12 +14,13 @@ export const googleMetadata: ProviderMetadata = {
   ],
   topics: {
     drive: {
-      description: 'List Google Drive folders, read file metadata, and link to files',
-      commands: ['list', 'get', 'view-url'],
+      description: 'List Google Drive folders, read file metadata, upload files, and link to files',
+      commands: ['list', 'get', 'upload', 'view-url'],
       keyFields: ['id', 'name', 'mimeType', 'modifiedTime', 'folderPath', 'webViewLink'],
       commonPatterns: [
         'List a folder and its subfolders: $BIN google drive list --folder-id 1AbC --recursive --limit 1000 --json',
         'Get file metadata: $BIN google drive get --file-id 1XyZ --json',
+        'Upload a PDF to a folder: $BIN google drive upload --folder-id 1AbC --name "report.pdf" --content-type application/pdf --content-base64 JVBERi0xLjQK --json',
         'Open a Drive file: $BIN google drive view-url --file-id 1AbC --json',
       ],
     },

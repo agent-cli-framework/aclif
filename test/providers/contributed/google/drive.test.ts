@@ -134,3 +134,89 @@ describe('P-google drive get', () => {
     expect(assertEnvelope(parse(out)).error).toMatchObject({code: 'RESOURCE_NOT_FOUND'})
   })
 })
+
+describe('P-google drive upload', () => {
+  const UPLOAD = /\/upload\/drive\/v3\/files(\/[^/]+)?$/
+  const PDF = Buffer.from('%PDF-1.4 report').toString('base64')
+  const bodies: Array<{method: string; url: string; type: string; text: string}> = []
+  const upload = (status = 200, body: unknown = {id: 'new1', name: 'report.pdf', mimeType: 'application/pdf', modifiedTime: '2026-09-01T12:00:00.000Z', size: '15', md5Checksum: 'md5-new1', parents: ['root'], webViewLink: 'https://drive.google.com/file/d/new1/view'}) =>
+    [http.post(UPLOAD, async ({request}) => {
+      bodies.push({method: 'POST', url: request.url, type: request.headers.get('content-type') ?? '', text: await request.text()})
+      return json(body, {status})
+    }), http.patch(UPLOAD, async ({request}) => {
+      bodies.push({method: 'PATCH', url: request.url, type: request.headers.get('content-type') ?? '', text: await request.text()})
+      return json(body, {status})
+    })]
+
+  afterEach(() => {
+    bodies.length = 0
+  })
+
+  it('creates a file in the folder with one multipart request holding the metadata and the bytes', async () => {
+    creds()
+    mock.server.use(...upload())
+    const out = await h.run('google:drive:upload', ['--folder-id', 'root', '--name', 'report.pdf', '--content-type', 'application/pdf', '--content-base64', PDF, '--json'])
+    expect(out.code, out.stderr).toBe(0)
+    const env = assertEnvelope<Record<string, unknown>>(parse(out))
+    expect(env.result).toEqual({id: 'new1', name: 'report.pdf', mimeType: 'application/pdf', modifiedTime: '2026-09-01T12:00:00.000Z', size: 15, md5Checksum: 'md5-new1', parents: ['root'], webViewLink: 'https://drive.google.com/file/d/new1/view', created: true})
+    expect(bodies).toHaveLength(1)
+    const [req] = bodies
+    const url = new URL(req.url)
+    expect([req.method, url.pathname]).toEqual(['POST', '/upload/drive/v3/files'])
+    expect(url.searchParams.get('uploadType')).toBe('multipart')
+    expect(url.searchParams.get('supportsAllDrives')).toBe('true')
+    expect(url.searchParams.get('fields')).toContain('id,name,mimeType')
+    const boundary = /^multipart\/related; boundary=(\S+)$/.exec(req.type)![1]
+    const parts = req.text.split(`--${boundary}`)
+    expect(parts).toHaveLength(4)
+    expect(JSON.parse(parts[1].split('\r\n\r\n')[1])).toEqual({mimeType: 'application/pdf', name: 'report.pdf', parents: ['root']})
+    expect(parts[2]).toContain('Content-Type: application/pdf\r\n\r\n%PDF-1.4 report\r\n')
+    expect(parts[3]).toBe('--\r\n')
+    expect(mock.seen[0].headers.authorization).toBe('Bearer gw-access')
+  })
+
+  it('replaces an existing file\'s content with PATCH and sends no parents', async () => {
+    creds()
+    mock.server.use(...upload())
+    const out = await h.run('google:drive:upload', ['--file-id', 'new1', '--content-type', 'application/pdf', '--content-base64', PDF, '--json'])
+    expect(out.code, out.stderr).toBe(0)
+    expect(assertEnvelope<{created: boolean}>(parse(out)).result!.created).toBe(false)
+    const [req] = bodies
+    expect([req.method, new URL(req.url).pathname]).toEqual(['PATCH', '/upload/drive/v3/files/new1'])
+    const boundary = /boundary=(\S+)$/.exec(req.type)![1]
+    expect(JSON.parse(req.text.split(`--${boundary}`)[1].split('\r\n\r\n')[1])).toEqual({mimeType: 'application/pdf'})
+  })
+
+  it('refuses input it cannot upload before any request', async () => {
+    creds()
+    const cases = [
+      ['--name', 'report.pdf', '--content-type', 'application/pdf', '--content-base64', PDF],
+      ['--folder-id', 'root', '--content-type', 'application/pdf', '--content-base64', PDF],
+      ['--folder-id', 'root', '--file-id', 'new1', '--name', 'x', '--content-type', 'application/pdf', '--content-base64', PDF],
+      ['--folder-id', 'root', '--name', 'report.pdf', '--content-type', 'application/pdf', '--content-base64', 'not base64!'],
+      ['--folder-id', 'root', '--name', 'doc', '--content-type', 'application/vnd.google-apps.document', '--content-base64', PDF],
+      ['--folder-id', 'root', '--name', 'big.bin', '--content-type', 'application/octet-stream', '--content-base64', Buffer.alloc(5 * 1024 * 1024 + 1).toString('base64')],
+    ]
+    for (const argv of cases) {
+      const env = assertEnvelope(parse(await h.run('google:drive:upload', [...argv, '--json'])))
+      expect(env.error, argv.join(' ').slice(0, 80)).toMatchObject({code: 'INVALID_INPUT'})
+      await h.fresh()
+    }
+    expect(mock.seen).toEqual([])
+  })
+
+  it('a dry run sends nothing', async () => {
+    creds()
+    mock.server.use(...upload())
+    const out = await h.run('google:drive:upload', ['--folder-id', 'root', '--name', 'report.pdf', '--content-type', 'application/pdf', '--content-base64', PDF, '--dry-run', '--json'])
+    expect(out.code, out.stderr).toBe(0)
+    expect(bodies).toEqual([])
+  })
+
+  it('a 403 names the drive.file scope', async () => {
+    creds()
+    mock.server.use(...upload(403, {error: {code: 403, message: 'Request had insufficient authentication scopes.'}}))
+    const env = assertEnvelope(parse(await h.run('google:drive:upload', ['--folder-id', 'root', '--name', 'report.pdf', '--content-type', 'application/pdf', '--content-base64', PDF, '--json'])))
+    expect(env.error).toMatchObject({code: 'INSUFFICIENT_ACCESS', syntaxGuide: expect.stringContaining('drive.file')})
+  })
+})

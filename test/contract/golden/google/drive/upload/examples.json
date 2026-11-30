@@ -1,0 +1,30 @@
+{
+  "command": "google:drive:upload",
+  "examples": [
+    {
+      "description": "Upload a PDF to a folder",
+      "command": "aclif google drive upload --folder-id 1AbCdEfGhIjK --name \"report.pdf\" --content-type application/pdf --content-base64 JVBERi0xLjQK --json",
+      "responseShape": {
+        "id": "1NeW",
+        "name": "report.pdf",
+        "mimeType": "application/pdf",
+        "modifiedTime": "2026-09-01T12:00:00.000Z",
+        "size": 48213,
+        "md5Checksum": "9e107d9d372bb6826bd81d3542a419d6",
+        "parents": [
+          "1AbCdEfGhIjK"
+        ],
+        "webViewLink": "https://drive.google.com/file/d/1NeW/view",
+        "created": true
+      }
+    },
+    {
+      "description": "Replace an existing file's content, keeping its id and link",
+      "command": "aclif google drive upload --file-id 1NeW --content-type application/pdf --content-base64 JVBERi0xLjQK --json"
+    },
+    {
+      "description": "Preview the upload without sending it (dry run)",
+      "command": "aclif google drive upload --folder-id 1AbCdEfGhIjK --name \"report.pdf\" --content-type application/pdf --content-base64 JVBERi0xLjQK --dry-run"
+    }
+  ]
+}

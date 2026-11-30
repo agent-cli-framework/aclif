@@ -40,7 +40,7 @@
     },
     {
       "topic": "google:drive",
-      "description": "List Google Drive folders, read file metadata, and link to files"
+      "description": "List Google Drive folders, read file metadata, upload files, and link to files"
     },
     {
       "topic": "google:gmail",

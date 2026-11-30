@@ -29,6 +29,19 @@
       }
     },
     {
+      "command": "google:drive:upload",
+      "description": "Upload a file to a Google Drive folder, or replace the content of an existing file (5 MB at most)",
+      "aciMetadata": {
+        "mutability": "create",
+        "idempotent": false,
+        "reversible": true,
+        "blastRadius": "single_record",
+        "apiCallsConsumed": 1,
+        "requiresConfirmation": false,
+        "prerequisites": []
+      }
+    },
+    {
       "command": "google:drive:view-url",
       "description": "Build the Google Drive web-UI URL for a file (deterministic — no API call)",
       "aciMetadata": {
@@ -50,6 +63,10 @@
     {
       "topic": "google:drive:list",
       "description": "List the files in a Google Drive folder, optionally including its subfolders"
+    },
+    {
+      "topic": "google:drive:upload",
+      "description": "Upload a file to a Google Drive folder, or replace the content of an existing file (5 MB at most)"
     },
     {
       "topic": "google:drive:view-url",

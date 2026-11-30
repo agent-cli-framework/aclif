@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## Unreleased
 
+### Added
+
+- `google drive upload --folder-id <id> --name <name> --content-type <type> --content-base64 <bytes>` uploads a file of at most 5 MB to a Drive folder; with `--file-id` it replaces an existing file's content. It needs the `drive.file` scope (or `drive`). A service account asks for that scope in a token of its own on the first upload, so a domain-wide delegation that lists only the read scopes still serves every other command.
+
 ## [1.4.1] - 2026-10-22
 
 ### Fixed (from commits)

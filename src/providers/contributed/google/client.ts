@@ -23,8 +23,14 @@ import type {ServiceAccountCredentials} from '../../../core/contract/aci.js'
 export class GoogleWorkspaceClient {
   private authClient: unknown
 
-  constructor(authClient: unknown) {
+  /** Builds the auth client for Drive writes when it differs from the main one (service accounts). */
+  private writeAuthFactory: (() => Promise<unknown>) | null
+
+  private writeAuth: unknown
+
+  constructor(authClient: unknown, writeAuthFactory: (() => Promise<unknown>) | null = null) {
     this.authClient = authClient
+    this.writeAuthFactory = writeAuthFactory
   }
 
   /** Get an authenticated Gmail API client */
@@ -112,8 +118,43 @@ export class GoogleWorkspaceClient {
     return await response.json() as T
   }
 
-  private async accessToken(): Promise<string> {
-    const auth = this.authClient as {getAccessToken: () => Promise<{token?: string | null} | string>}
+  /**
+   * Create a Drive file in a folder, or replace an existing file's content, in
+   * one multipart request (metadata and bytes together). Multipart uploads
+   * hold at most DRIVE_UPLOAD_MAX_BYTES.
+   *
+   * Needs the `drive.file` scope, or `drive`. A service account asks for
+   * `drive.file` in a token of its own, made on the first upload, so the
+   * scope list the other commands use does not change. With `drive.file`
+   * alone, the folder must be one these credentials may add to.
+   */
+  async driveUpload(opts: {fileId?: string; folderId?: string; name?: string; contentType: string; content: Uint8Array}, fields: string): Promise<Record<string, unknown>> {
+    const accessToken = await this.accessToken(true)
+    const metadata: Record<string, unknown> = {mimeType: opts.contentType}
+    if (opts.name) metadata.name = opts.name
+    if (!opts.fileId && opts.folderId) metadata.parents = [opts.folderId]
+    const boundary = `aclif-${createHash('sha256').update(opts.content).digest('hex').slice(0, 24)}`
+    const head = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`
+      + `--${boundary}\r\nContent-Type: ${opts.contentType}\r\n\r\n`
+    const body = Buffer.concat([Buffer.from(head, 'utf8'), Buffer.from(opts.content), Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8')])
+    const path = opts.fileId ? `/files/${encodeURIComponent(opts.fileId)}` : '/files'
+    const params = new URLSearchParams({uploadType: 'multipart', supportsAllDrives: 'true', fields})
+    const method = opts.fileId ? 'PATCH' : 'POST'
+    const response = await fetch(`https://www.googleapis.com/upload/drive/v3${path}?${params.toString()}`, {
+      method,
+      headers: {Authorization: `Bearer ${accessToken}`, 'Content-Type': `multipart/related; boundary=${boundary}`, Accept: 'application/json'},
+      body,
+    })
+    if (!response.ok) {
+      const text = await response.text()
+      throw new Error(`Google Drive ${method} upload${path} failed (${response.status}): ${text}`)
+    }
+    return await response.json() as Record<string, unknown>
+  }
+
+  private async accessToken(forWrite = false): Promise<string> {
+    if (forWrite && this.writeAuthFactory && !this.writeAuth) this.writeAuth = await this.writeAuthFactory()
+    const auth = (forWrite && this.writeAuth ? this.writeAuth : this.authClient) as {getAccessToken: () => Promise<{token?: string | null} | string>}
     const tokenResp = await auth.getAccessToken()
     const accessToken = typeof tokenResp === 'string' ? tokenResp : tokenResp?.token
     if (!accessToken) {
@@ -188,6 +229,12 @@ export const GOOGLE_SCOPES = [
   'https://www.googleapis.com/auth/drive.readonly',
 ]
 
+/** The scope `drive upload` needs: files this client creates, and folders it may add to. */
+export const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
+
+/** The most bytes one multipart upload holds (Drive's limit for uploadType=multipart). */
+export const DRIVE_UPLOAD_MAX_BYTES = 5 * 1024 * 1024
+
 // ── Factory ───────────────────────────────────────────────────────────
 
 /**
@@ -200,7 +247,14 @@ export async function createClient(creds: ServiceAccountCredentials): Promise<Go
     const keyData = JSON.parse(creds.serviceAccountKey) as {client_email: string; private_key: string}
     const authClient = new JWT({email: keyData.client_email, key: keyData.private_key, scopes: GOOGLE_SCOPES, subject: creds.delegatedUser})
     await authClient.authorize()
-    return new GoogleWorkspaceClient(authClient)
+    // Uploads use a second token with drive.file alone, so a delegation that
+    // lists only the read scopes keeps working for every other command.
+    const subject = creds.delegatedUser
+    return new GoogleWorkspaceClient(authClient, async () => {
+      const writeAuth = new JWT({email: keyData.client_email, key: keyData.private_key, scopes: [DRIVE_FILE_SCOPE], subject})
+      await writeAuth.authorize()
+      return writeAuth
+    })
   }
   if (creds.authType === 'oauth2' && creds.refreshToken && creds.clientId && creds.clientSecret) {
     const {OAuth2Client} = await import('google-auth-library')
