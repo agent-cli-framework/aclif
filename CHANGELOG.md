@@ -4,9 +4,21 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## Unreleased
 
+## [1.5.0] - 2026-11-30
+
 ### Added
 
 - `google drive upload --folder-id <id> --name <name> --content-type <type> --content-base64 <bytes>` uploads a file of at most 5 MB to a Drive folder; with `--file-id` it replaces an existing file's content. It needs the `drive.file` scope (or `drive`). A service account asks for that scope in a token of its own on the first upload, so a domain-wide delegation that lists only the read scopes still serves every other command.
+
+### Added (from commits)
+
+- **google**: add drive upload (087f7a3)
+
+### Fixed (from commits)
+
+- **deps**: bump js-yaml from 5.4.1 to 5.4.2 (b8e1c9a)
+- **deps**: bump @googleapis/gmail from 18.0.0 to 22.0.0 (e1c54c3)
+- **deps**: bump google-auth-library from 10.9.1 to 11.0.2 (eee5dbd)
 
 ## [1.4.1] - 2026-10-22
 
