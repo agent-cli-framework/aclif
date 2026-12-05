@@ -105,7 +105,7 @@
     "jsforce": "^3.6.2",
     "jsonwebtoken": "^9.0.2",
     "lru-cache": "^11.5.2",
-    "marked": "^14.1.4"
+    "marked": "^18.4.0"
   },
   "peerDependencies": {
     "ajv": "^8.12.0",
