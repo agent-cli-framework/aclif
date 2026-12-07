@@ -4,6 +4,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## Unreleased
 
+## [1.5.1] - 2026-12-07
+
+### Fixed (from commits)
+
+- **deps**: bump js-yaml from 5.4.2 to 5.5.0 (#19) (139af35)
+
 ## [1.5.0] - 2026-11-30
 
 ### Added
