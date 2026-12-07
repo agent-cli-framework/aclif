@@ -4,9 +4,15 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## Unreleased
 
+## [1.6.0] - 2026-12-07
+
 ### Added
 
 - `google drive download --file-id <id>` returns a Drive file's content as base64, in the shape the other download commands answer in: `id`, `name`, `extension`, `content_type`, `size`, `base64`, and `exported`. A Google Doc, Sheet, Slides or Drawing is not a binary in Drive and is exported on the way out: documents, presentations and drawings as PDF, spreadsheets as CSV, unless `--export-mime` names another form. `--max-bytes` refuses content over 25 MB, from the metadata's size before any bytes are fetched where Drive reports one, and from the content's own length otherwise. It needs `drive.readonly` (or `drive`), the scope `drive list` and `drive get` already need.
+
+### Added (from commits)
+
+- New gDrive support (b6072cd)
 
 ## [1.5.1] - 2026-12-07
 
