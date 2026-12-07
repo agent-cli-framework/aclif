@@ -1,0 +1,45 @@
+{
+  "command": "google:drive:download",
+  "responseShape": {
+    "description": "File content. A Google Doc, Sheet, Slides or Drawing is not a binary in Drive and is exported on the way out: documents, presentations and drawings as PDF, spreadsheets as CSV, unless --export-mime names another form. `exported` says whether that happened.",
+    "fields": {
+      "id": {
+        "type": "string",
+        "description": "Drive file id"
+      },
+      "name": {
+        "type": "string",
+        "description": "File name"
+      },
+      "extension": {
+        "type": "string",
+        "description": "File extension of the content returned"
+      },
+      "content_type": {
+        "type": "string",
+        "description": "MIME type of the content returned"
+      },
+      "size": {
+        "type": "integer",
+        "description": "Bytes of content"
+      },
+      "exported": {
+        "type": "boolean",
+        "description": "Whether a Google-native file was converted"
+      },
+      "base64": {
+        "type": "string",
+        "description": "The content, base64-encoded"
+      }
+    },
+    "example": {
+      "id": "1XyZ",
+      "name": "Screen record v1.pdf",
+      "extension": "pdf",
+      "content_type": "application/pdf",
+      "size": 48213,
+      "exported": false,
+      "base64": "JVBERi0xLjcK..."
+    }
+  }
+}
