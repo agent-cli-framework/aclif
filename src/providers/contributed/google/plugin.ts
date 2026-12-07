@@ -15,6 +15,7 @@ import GoogleCalendarGet from './commands/calendar/get.js'
 import GoogleCalendarQuery from './commands/calendar/query.js'
 import GoogleCalendarUpdate from './commands/calendar/update.js'
 import GoogleDiscover from './commands/discover.js'
+import GoogleDriveDownload from './commands/drive/download.js'
 import GoogleDriveGet from './commands/drive/get.js'
 import GoogleDriveList from './commands/drive/list.js'
 import GoogleDriveUpload from './commands/drive/upload.js'
@@ -47,6 +48,7 @@ export const googlePlugin = defineProvider({
     'google:calendar:query': GoogleCalendarQuery,
     'google:calendar:update': GoogleCalendarUpdate,
     'google:discover': GoogleDiscover,
+    'google:drive:download': GoogleDriveDownload,
     'google:drive:get': GoogleDriveGet,
     'google:drive:list': GoogleDriveList,
     'google:drive:upload': GoogleDriveUpload,

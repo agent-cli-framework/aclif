@@ -1,0 +1,26 @@
+{
+  "command": "google:drive:download",
+  "examples": [
+    {
+      "description": "Download a PDF",
+      "command": "aclif google drive download --file-id 1XyZ --json",
+      "responseShape": {
+        "id": "1XyZ",
+        "name": "Screen record v1.pdf",
+        "extension": "pdf",
+        "content_type": "application/pdf",
+        "size": 48213,
+        "exported": false,
+        "base64": "JVBERi0xLjcK..."
+      }
+    },
+    {
+      "description": "A Google Doc, exported as plain text instead of PDF",
+      "command": "aclif google drive download --file-id 1Doc --export-mime text/plain --json"
+    },
+    {
+      "description": "Refuse anything over 5 MB",
+      "command": "aclif google drive download --file-id 1XyZ --max-bytes 5000000 --json"
+    }
+  ]
+}

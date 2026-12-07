@@ -3,6 +3,19 @@
   "topic": "google:drive",
   "siblingCommands": [
     {
+      "command": "google:drive:download",
+      "description": "Download the content of one Google Drive file as base64",
+      "aciMetadata": {
+        "mutability": "read",
+        "idempotent": true,
+        "reversible": false,
+        "blastRadius": "single_record",
+        "apiCallsConsumed": 2,
+        "requiresConfirmation": false,
+        "prerequisites": []
+      }
+    },
+    {
       "command": "google:drive:get",
       "description": "Get the metadata of one Google Drive file",
       "aciMetadata": {
@@ -57,6 +70,10 @@
   ],
   "childTopics": [
     {
+      "topic": "google:drive:download",
+      "description": "Download the content of one Google Drive file as base64"
+    },
+    {
       "topic": "google:drive:get",
       "description": "Get the metadata of one Google Drive file"
     },
@@ -73,5 +90,5 @@
       "description": "Build the Google Drive web-UI URL for a file (deterministic — no API call)"
     }
   ],
-  "suggestedStart": "aclif google drive get --schema --json"
+  "suggestedStart": "aclif google drive download --schema --json"
 }

@@ -135,6 +135,85 @@ describe('P-google drive get', () => {
   })
 })
 
+describe('P-google drive download', () => {
+  const PDF = Buffer.from('%PDF-1.7 screen record')
+  const meta = (item: Record<string, unknown>) =>
+    http.get(/\/drive\/v3\/files\/[^/?]+$/, ({request}) =>
+      new URL(request.url).searchParams.get('alt') === 'media'
+        ? new Response(PDF, {headers: {'content-type': 'application/pdf'}})
+        : json(item))
+  const media = (body: BodyInit = PDF, type = 'application/pdf') =>
+    http.get(/\/drive\/v3\/files\/[^/?]+$/, ({request}) =>
+      new URL(request.url).searchParams.get('alt') === 'media'
+        ? new Response(body, {headers: {'content-type': type}})
+        : json(file('c', 'c.pdf', 'f-sep')))
+
+  it('returns the bytes of a binary file as base64, in the download shape', async () => {
+    creds()
+    mock.server.use(media())
+    const out = await h.run('google:drive:download', ['--file-id', 'c', '--json'])
+    expect(out.code, out.stderr).toBe(0)
+    expect(assertEnvelope(parse(out)).result).toEqual({
+      id: 'c', name: 'c.pdf', extension: 'pdf', content_type: 'application/pdf',
+      size: PDF.length, exported: false, base64: PDF.toString('base64'),
+    })
+    // The fetch asks for the content, not the metadata, on the second call.
+    expect(new URL(mock.seen[1].url).searchParams.get('alt')).toBe('media')
+  })
+
+  it('exports a Google Doc as PDF and a Sheet as CSV, and says it exported', async () => {
+    for (const [mime, type, extension] of [
+      ['application/vnd.google-apps.document', 'application/pdf', 'pdf'],
+      ['application/vnd.google-apps.spreadsheet', 'text/csv', 'csv'],
+    ] as const) {
+      creds()
+      mock.server.use(
+        http.get(/\/drive\/v3\/files\/[^/?]+\/export$/, ({request}) =>
+          new Response('exported', {headers: {'content-type': new URL(request.url).searchParams.get('mimeType')!}})),
+        meta({id: 'doc', name: 'notes', mimeType: mime}),
+      )
+      const out = await h.run('google:drive:download', ['--file-id', 'doc', '--json'])
+      expect(out.code, out.stderr).toBe(0)
+      const env = assertEnvelope<{content_type: string; extension: string; exported: boolean}>(parse(out))
+      expect([env.result!.content_type, env.result!.extension, env.result!.exported]).toEqual([type, extension, true])
+      expect(mock.seen.some((r) => new URL(r.url).searchParams.get('mimeType') === type)).toBe(true)
+      await h.fresh()
+    }
+  })
+
+  it('exports a native file in the form asked for instead', async () => {
+    creds()
+    mock.server.use(
+      http.get(/\/drive\/v3\/files\/[^/?]+\/export$/, ({request}) =>
+        new Response('plain', {headers: {'content-type': new URL(request.url).searchParams.get('mimeType')!}})),
+      meta({id: 'doc', name: 'notes', mimeType: 'application/vnd.google-apps.document'}),
+    )
+    const out = await h.run('google:drive:download', ['--file-id', 'doc', '--export-mime', 'text/plain', '--json'])
+    expect(assertEnvelope<{extension: string}>(parse(out)).result!.extension).toBe('txt')
+  })
+
+  it('refuses a folder and a file over the limit', async () => {
+    creds()
+    mock.server.use(meta({id: 'f-sep', name: '2026-09', mimeType: FOLDER}))
+    expect(assertEnvelope(parse(await h.run('google:drive:download', ['--file-id', 'f-sep', '--json']))).error)
+      .toMatchObject({code: expect.any(String)})
+    await h.fresh()
+    creds()
+    mock.server.use(media())
+    // Drive reports the size, so the bytes are never asked for.
+    const out = await h.run('google:drive:download', ['--file-id', 'c', '--max-bytes', '10', '--json'])
+    expect(assertEnvelope(parse(out)).error).toBeTruthy()
+    expect(mock.seen.filter((r) => new URL(r.url).searchParams.get('alt') === 'media')).toEqual([])
+  })
+
+  it('maps a 404 to RESOURCE_NOT_FOUND', async () => {
+    creds()
+    mock.server.use(http.get(/\/drive\/v3\/files\/missing$/, () => json({error: {code: 404, message: 'File not found: missing.'}}, {status: 404})))
+    expect(assertEnvelope(parse(await h.run('google:drive:download', ['--file-id', 'missing', '--json']))).error)
+      .toMatchObject({code: 'RESOURCE_NOT_FOUND'})
+  })
+})
+
 describe('P-google drive upload', () => {
   const UPLOAD = /\/upload\/drive\/v3\/files(\/[^/]+)?$/
   const PDF = Buffer.from('%PDF-1.4 report').toString('base64')
